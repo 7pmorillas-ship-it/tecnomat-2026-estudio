@@ -506,9 +506,11 @@ const CARDS = [{"id": "B001", "t": 1, "tt": "Solidificación y moldeo", "col": "
 const STORAGE_KEY = "tecnomat_2026_progress_v1";
 const DARK_KEY = "tecnomat_2026_dark_v1";
 const GIST_CFG_KEY = "tecnomat_2026_gist_cfg_v1";
+const DEFAULT_GIST_ID = "441ff8ffb03d62f3dd7e20db14c3a7a6";
 
 let progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
 let gistCfg = JSON.parse(localStorage.getItem(GIST_CFG_KEY) || "{}");
+if (!gistCfg.gistId) gistCfg.gistId = DEFAULT_GIST_ID;
 let cloudTimer = null;
 let cloudBusy = false;
 let activeMode = "all";
@@ -1104,7 +1106,7 @@ async function syncGist(createIfMissing = false) {
 
 function openCloudModal(statusMsg = "", isErr = false) {
   const tokenVal = (gistCfg && gistCfg.token) ? gistCfg.token : "";
-  const gistVal = (gistCfg && gistCfg.gistId) ? gistCfg.gistId : "";
+  const gistVal = (gistCfg && gistCfg.gistId) ? gistCfg.gistId : DEFAULT_GIST_ID;
   const msgHtml = statusMsg
     ? `<div style="margin:10px 0;padding:8px 10px;border-radius:8px;font-size:12.5px;background:${isErr ? 'var(--bad-bg)' : 'var(--ok-bg)'};color:${isErr ? 'var(--bad)' : 'var(--ok)'}">${statusMsg}</div>`
     : "";
@@ -1112,8 +1114,7 @@ function openCloudModal(statusMsg = "", isErr = false) {
   document.getElementById("modal-content").innerHTML = `
     <h2>Sincronización en la nube (GitHub Gist privado)</h2>
     <p style="font-size:12.5px;color:var(--muted);margin-top:4px">
-      Tu progreso se guarda en un <b>Gist privado</b> de tu cuenta de GitHub y se sincroniza solo entre PC y móvil.
-      El token se guarda únicamente en este navegador.
+      El <b>Gist privado ya está creado y preconfigurado</b> para PC y móvil. Solo tienes que pegar tu token (solo permiso <code>gist</code>); se guarda únicamente en este navegador.
     </p>
     <div style="margin-top:10px">
       <div style="font-size:12px;font-weight:700;margin-bottom:4px">
@@ -1124,15 +1125,15 @@ function openCloudModal(statusMsg = "", isErr = false) {
     </div>
     <div style="margin-top:12px">
       <div style="font-size:12px;font-weight:700;margin-bottom:4px">
-        2. Gist ID <span style="font-weight:400;color:var(--muted)">(déjalo vacío la primera vez en el PC; luego copia el ID que salga aquí y pégalo en el móvil)</span>
+        2. Gist ID <span style="font-weight:400;color:var(--muted)">(ya viene preconfigurado)</span>
       </div>
-      <input type="text" id="cloud-gist-id" value="${gistVal}" placeholder="Vacío para crear uno nuevo automáticamente" style="width:100%">
+      <input type="text" id="cloud-gist-id" value="${gistVal}" placeholder="${DEFAULT_GIST_ID}" style="width:100%">
     </div>
     ${msgHtml}
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">
       <button class="primary" onclick="saveAndSyncCloud()">Guardar y sincronizar</button>
-      ${gistVal ? `<button onclick="manualSyncCloud()">Sincronizar ahora</button>` : ""}
-      ${(tokenVal || gistVal) ? `<button onclick="disconnectCloud()" style="color:var(--bad)">Desconectar</button>` : ""}
+      ${tokenVal && gistVal ? `<button onclick="manualSyncCloud()">Sincronizar ahora</button>` : ""}
+      ${tokenVal ? `<button onclick="disconnectCloud()" style="color:var(--bad)">Desconectar</button>` : ""}
       <button onclick="closeModal()" style="margin-left:auto">Cerrar</button>
     </div>`;
   document.getElementById("modal-bg").classList.add("open");

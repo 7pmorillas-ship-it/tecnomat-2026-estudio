@@ -520,6 +520,7 @@ let queue = [];
 let idx = 0;
 let answerOpen = false;
 let sessionStats = { 1: 0, 2: 0, 3: 0, failedIds: new Set() };
+let sessionScores = new Map();
 let finished = false;
 
 const TEMAS = [...new Map(CARDS.map(c => [c.t, c.tt])).entries()].sort((a,b) => a[0]-b[0]);
@@ -614,6 +615,7 @@ function shuffleArr(arr) {
 
 function rebuildQueue(customList = null) {
   sessionStats = { 1: 0, 2: 0, 3: 0, failedIds: new Set() };
+  sessionScores = new Map();
   finished = false;
   idx = 0;
   answerOpen = false;
@@ -692,20 +694,38 @@ function renderCard() {
     const totalDone = sessionStats[1] + sessionStats[2] + sessionStats[3];
     const nota = totalDone ? ((sessionStats[3] + 0.5 * sessionStats[2]) * 10 / totalDone).toFixed(1) : "—";
     const failCount = sessionStats.failedIds.size;
+    const roundCards = [...new Map(queue.map(c => [c.id, c])).values()];
+
+    const listHtml = roundCards.map((c, i) => {
+      const sc = sessionScores.get(c.id) || 0;
+      const bg = sc === 3 ? "var(--ok-bg)" : sc === 2 ? "var(--reg-bg)" : sc === 1 ? "var(--bad-bg)" : "var(--soft)";
+      const col = sc === 3 ? "var(--ok)" : sc === 2 ? "var(--reg)" : sc === 1 ? "var(--bad)" : "var(--muted)";
+      const lbl = sc === 3 ? "Bien" : sc === 2 ? "Regular" : sc === 1 ? "Mal" : "—";
+      const qShort = c.q.length > 78 ? c.q.slice(0, 78) + "…" : c.q;
+      return `<div onclick="reviewCardAt('${c.id}')" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 11px;border-radius:9px;background:${bg};cursor:pointer;font-size:13px;border:1px solid transparent;" onmouseover="this.style.borderColor='${col}'" onmouseout="this.style.borderColor='transparent'">
+        <div style="text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
+          <b style="color:${col}">${i + 1}. ${c.id}</b> <span style="color:var(--muted);font-size:11.5px">(T${c.t})</span> · ${qShort}
+        </div>
+        <span style="color:${col};font-weight:700;font-size:12px;white-space:nowrap">${lbl}</span>
+      </div>`;
+    }).join("");
+
     body.innerHTML = `
       <div class="summary-box">
         <h2>Ronda completada</h2>
-        <div style="color:var(--muted);font-size:14px">Estimación de esta ronda: <b style="color:var(--ink)">${nota} / 10</b></div>
+        <div style="color:var(--muted);font-size:14px">Nota estimada: <b style="color:var(--ink)">${nota} / 10</b></div>
         <div class="summary-grid">
           <div class="sum-pill ok"><b>${sessionStats[3]}</b>Bien</div>
           <div class="sum-pill reg"><b>${sessionStats[2]}</b>Regular</div>
           <div class="sum-pill bad"><b>${sessionStats[1]}</b>Mal</div>
         </div>
-        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
-          ${failCount ? `<button class="primary" onclick="retrySessionFailed()">Repasar ${failCount} falladas/regulares</button>` : ""}
-          <button onclick="rebuildQueue()">Repetir ronda</button>
+        <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:16px">
+          ${failCount ? `<button class="primary" onclick="retrySessionFailed()">Repasar Mal + Regular (${failCount})</button>` : ""}
+          <button onclick="replaySameRound()">Repasar las ${roundCards.length} otra vez</button>
           <button onclick="setMode('sim25')">Nuevo Simulacro 25</button>
         </div>
+        <div style="text-align:left;font-size:12px;color:var(--muted);margin-bottom:6px">Toca cualquier pregunta para ver su respuesta:</div>
+        <div style="display:flex;flex-direction:column;gap:5px;max-height:340px;overflow-y:auto">${listHtml}</div>
       </div>`;
     return;
   }
@@ -782,6 +802,7 @@ function rateCard(score) {
     last: new Date().toISOString()
   };
   sessionStats[score]++;
+  sessionScores.set(c.id, score);
   if (score === 1 || score === 2) sessionStats.failedIds.add(c.id);
 
   // If requeue failed is ON and we're not in Simulacro 25, push failed card to end once
@@ -802,6 +823,20 @@ function retrySessionFailed() {
   const ids = sessionStats.failedIds;
   const list = CARDS.filter(c => ids.has(c.id));
   rebuildQueue(shuffleArr(list));
+}
+
+function replaySameRound() {
+  const roundCards = [...new Map(queue.map(c => [c.id, c])).values()];
+  rebuildQueue(roundCards);
+}
+
+function reviewCardAt(cardId) {
+  const pos = queue.findIndex(c => c.id === cardId);
+  if (pos === -1) return;
+  finished = false;
+  idx = pos;
+  answerOpen = true;
+  renderCard();
 }
 
 function nextCard() {

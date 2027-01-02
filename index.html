@@ -418,6 +418,7 @@
       </div>
     </div>
     <div class="hdr-btns">
+      <button onclick="openFormulasModal()">Fórmulas <span class="kbd">[M]</span></button>
       <button id="btn-cloud" onclick="openCloudModal()">Nube</button>
       <button id="btn-filters" onclick="toggleDrawer()">Filtros <span class="kbd">[F]</span></button>
       <button onclick="openStats()">Progreso <span class="kbd">[E]</span></button>
@@ -1211,6 +1212,45 @@ function disconnectCloud() {
   }
 }
 
+function openFormulasModal() {
+  const fRows = [
+    ["T02", "Laminación (entra / máx.)", "μ ≥ tan α  |  Δh_máx = μ²·R", "R y Δh en mm. Si tan α > μ patina."],
+    ["T04 ★", "Carbono equiv. (soldar)", "CE = C + Mn/6 + (Cr+Mo+V)/5 + (Ni+Cu)/15", "% peso. Si CE > 0,4 % ⇒ precalentar."],
+    ["T06 ★", "Oxidación alta T (J26)", "y² = K·t  (y = C₂·√t)", "y en μm, t en h. Doble espesor = 4× tiempo."],
+    ["T07 ★", "Factor intensidad K_I", "K_I = Y · σ · √(π · a)", "¡a en metros! Grieta central 2a ⇒ usa a."],
+    ["T07 ★", "Tamaño crítico / proporción", "a_c = (1/π)[K_Ic/(Yσ)]²  |  a_c = a·(K_Ic/K)²", "Rotura si K_I ≥ K_Ic."],
+    ["T07 ★", "Deformación plana (B_mín)", "B, a ≥ 2,5 · (K_Ic / σ_y)²", "En metros. Recocido ⇒ ε = 0 en ley σ(ε)."],
+    ["T07 ★", "Pasar de J_Ic a K_Ic", "K_Ic = √(J_Ic · E′) ; E′ = E/(1−ν²)", "Mete E en Pa y J en Pa·m (÷10⁶ → MPa√m)."],
+    ["T08 ★", "Fatiga (ley de Paris)", "da/dN = A·(ΔK)^m ; ΔK = Y·Δσ·√(πa)", "Si σ_mín < 0 ⇒ σ_mín = 0 y Δσ = σ_máx."],
+    ["T08 ★", "Vida en ciclos N_f (m≠2)", "N_f = [a₀^(1−m/2) − a_c^(1−m/2)] / [A(m/2−1)(YΔσ√π)^m]", "a₀, a_c en m. Si m=2: ln(a_c/a₀) arriba."],
+    ["T13 ★", "Penumbra (Radiografía)", "P = d · t / (DFP − t)", "d foco, t espesor. En libro: d₀ = DFP − t."],
+    ["T13 ★", "Sensibilidad ICI (RT)", "S = 100 · (d_mín / e) [%]", "Referencia típica ≤ 2 %."],
+    ["T13", "Ultrasonidos (Z, R, Snell)", "Z = ρ·c ; R = [(Z₂−Z₁)/(Z₂+Z₁)]² ; sen α/c₁ = sen β/c₂", "Aire/acero R≈100% ⇒ exige acoplante."],
+  ].map(([t, desc, form, note]) => {
+    const isStar = t.includes("★");
+    const tBadge = isStar ? `<span class="badge vip">${t}</span>` : `<span class="badge">${t}</span>`;
+    return `<tr><td>${tBadge}</td><td><b>${desc}</b></td><td style="font-family:monospace;font-size:11.5px">${form}</td><td style="color:var(--muted)">${note}</td></tr>`;
+  }).join("");
+
+  document.getElementById("modal-content").innerHTML = `
+    <h2>Fórmulas clave de examen (★ = muy frecuentes)</h2>
+    <div style="background:var(--reg-bg);color:var(--ink);border-left:3px solid var(--reg);padding:9px 12px;border-radius:8px;font-size:12.5px;margin:8px 0 12px">
+      <b>Trampas de unidades:</b><br>
+      1. <b>a en metros</b> en fractura y fatiga (<i>6,4 mm = 0,0064 m</i>). Grieta central <i>2a</i> ⇒ divide entre 2.<br>
+      2. <b>J_Ic → K:</b> pasa <i>E</i> a Pa (×10⁹) y <i>J</i> a Pa·m (×10³); divide √(E′J) entre 10⁶ para MPa√m.<br>
+      3. <b>Fatiga con compresión:</b> si σ_mín &lt; 0, trunca σ_mín = 0 ⇒ Δσ = σ_máx.
+    </div>
+    <table>
+      <thead><tr><th>Tema</th><th>Para qué</th><th>Fórmula</th><th>Unidades / trampa</th></tr></thead>
+      <tbody>${fRows}</tbody>
+    </table>
+    <div style="display:flex;gap:8px;margin-top:14px">
+      <button class="primary" onclick="closeModal(); setMode('calculo');">Practicar ejercicios de Cálculo</button>
+      <button onclick="closeModal()" style="margin-left:auto">Cerrar</button>
+    </div>`;
+  document.getElementById("modal-bg").classList.add("open");
+}
+
 document.addEventListener("keydown", (e) => {
   if (["INPUT", "TEXTAREA", "SELECT"].includes(document.activeElement.tagName)) return;
   if (e.key === "Escape") { closeModal(); document.getElementById("zoom-bg").classList.remove("open"); return; }
@@ -1225,6 +1265,7 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "r" || e.key === "R") shuffleQueue();
   else if (e.key === "f" || e.key === "F") toggleDrawer();
   else if (e.key === "e" || e.key === "E") openStats();
+  else if (e.key === "m" || e.key === "M") openFormulasModal();
   else if (e.key === "d" || e.key === "D") toggleDark();
 });
 
